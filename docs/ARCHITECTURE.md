@@ -10,7 +10,7 @@ flowchart TD
     web --> api[FastAPI API<br/>auth and tenant context]:::implemented
     api --> director[AISalesDirector<br/>natural-language command to plan JSON]:::implemented
     director --> validator[DirectorPlanValidator<br/>deterministic validation]:::implemented
-    validator --> managers[Department managers<br/>Lead Gen / Outreach / CRM / Content]:::implemented
+    validator --> managers[Department managers<br/>Lead Gen / Outreach / Sales Calling / CRM Operations]:::implemented
     managers --> runtime[Shared AgentRuntime<br/>agent_definitions registry]:::implemented
     runtime --> mockllm[Mock LLM<br/>deterministic JSON]:::mocked
     runtime -. provider-dependent .-> gemini[Gemini / real LLM provider]:::provider
