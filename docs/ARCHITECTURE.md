@@ -14,7 +14,7 @@ flowchart TD
     managers --> runtime[Shared AgentRuntime<br/>agent_definitions registry]:::implemented
     runtime --> mockllm[Mock LLM<br/>deterministic JSON]:::mocked
     runtime -. provider-dependent .-> gemini[Gemini / real LLM provider]:::provider
-    managers --> gates[ComplianceGuard and ApprovalGate<br/>BudgetGovernor and kill switch]:::implemented
+    runtime --> gates[ComplianceGuard and ApprovalGate<br/>BudgetGovernor and kill switch]:::implemented
     gates --> outbox[(outbox_events)]:::implemented
     outbox --> worker[outbox_worker.py<br/>polling worker]:::implemented
     worker --> mockchannels[Mock email / voice / calendar<br/>simulated replies]:::mocked
