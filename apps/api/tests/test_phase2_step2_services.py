@@ -413,3 +413,63 @@ def test_phase2_step2_vertical_slice_e2e_and_recovery(client):
         assert ok_rep.status == "completed"
     finally:
         db.close()
+
+
+
+def test_cancelled_not_interested_draft_cannot_be_reapproved_or_sent(client):
+    tenant_id, user_id = _register_tenant(
+        client, "cancelled_draft_owner@example.com", "Cancelled Draft Safety"
+    )
+    db = get_session_factory()()
+    try:
+        imported = import_leads_from_csv(
+            db,
+            tenant_id,
+            "cancelled.csv",
+            b"company_name,domain,industry,country,full_name,title,email\n"
+            b"Quiet Prospect,quietprospect.io,SaaS,IN,Alex Example,Founder,alex@quietprospect.io\n",
+            actor_user_id=user_id,
+        )
+        lead_id = imported.lead_ids[0]
+        draft = generate_personalized_email_draft(db, tenant_id, lead_id)
+
+        # A clear decline cancels the pending draft, but the approval request still exists.
+        reply = process_simulated_reply(
+            db,
+            tenant_id,
+            draft.thread_id,
+            "I'm not interested. Please don't contact me again.",
+        )
+        assert reply["category"] == "Not interested"
+        email_row = (
+            db.query(EmailMessage)
+            .filter(EmailMessage.id == draft.email_id, EmailMessage.tenant_id == tenant_id)
+            .first()
+        )
+        assert email_row.status == "cancelled"
+        assert email_row.approved_draft_version is None
+
+        # A later approval click must not resurrect a cancelled draft.
+        with pytest.raises(ValueError, match="Cannot approve an email draft"):
+            decide_approval_request(
+                db, tenant_id, draft.approval_request_id, "approve", user_id
+            )
+        db.refresh(email_row)
+        assert email_row.status == "cancelled"
+        assert email_row.approved_draft_version is None
+
+        # The execution boundary independently rejects cancelled messages.
+        with pytest.raises(PermissionError, match="not sendable"):
+            execute_mock_email_send(db, tenant_id, draft.email_id)
+        assert (
+            db.query(EmailMessage)
+            .filter(
+                EmailMessage.tenant_id == tenant_id,
+                EmailMessage.id == draft.email_id,
+                EmailMessage.status == "mock_sent",
+            )
+            .count()
+            == 0
+        )
+    finally:
+        db.close()
