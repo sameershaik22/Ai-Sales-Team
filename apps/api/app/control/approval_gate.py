@@ -113,6 +113,10 @@ def decide_approval_request(
         )
         if email_msg is None:
             raise LookupError("Referenced email draft not found.")
+        if decision in {"approve", "resume", "edit"} and email_msg.status != "draft":
+            raise ValueError(
+                f"Cannot approve an email draft in '{email_msg.status}' status; create a new draft instead."
+            )
         if decision in {"approve", "resume", "edit"}:
             if decision == "edit" and edited_payload:
                 if "subject" in edited_payload:

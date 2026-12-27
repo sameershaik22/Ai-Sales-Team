@@ -107,6 +107,8 @@ def execute_mock_email_send(
             "provider_message_id": email_msg.provider_message_id,
             "is_mock": True,
         }
+    if email_msg.status != "draft":
+        raise PermissionError(f"Email draft is not sendable in '{email_msg.status}' status.")
 
     # 1. Approval integrity & SHA-256 tamper protection
     actual_hash = compute_email_content_sha256(email_msg.subject, email_msg.body_text)
